@@ -1032,7 +1032,10 @@ export async function runSecurityHardeningSmoke() {
     const q = (v) => encodeURIComponent(v);
     const dataSettings = path.join(fixture.dataDir, 'settings.json');
     const dataToken = path.join(fixture.dataDir, '.internal-token');
-    for (const alias of [`${dataSettings}::$DATA`, `${dataSettings}.`, `${dataSettings} `, `\\\\?\\${dataSettings}`, `\\\\127.0.0.1\\c$\\x`]) {
+    const localAliases = process.platform === 'win32'
+      ? [`${dataSettings}::$DATA`, `${dataSettings}.`, `${dataSettings} `, `\\\\?\\${dataSettings}`, `\\\\127.0.0.1\\c$\\x`]
+      : [`\\\\?\\${dataSettings}`, `\\\\127.0.0.1\\c$\\x`];
+    for (const alias of localAliases) {
       for (const route of ['/api/fs/local-file', '/api/fs/local-preview']) {
         const r = await raw({ path: `${route}?path=${q(alias)}` });
         assert.ok(r.status === 400 || r.status === 403, `${route} rejects alias ${JSON.stringify(alias)} (got ${r.status})`);

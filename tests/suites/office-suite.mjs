@@ -100,7 +100,8 @@ export async function runOfficeSuiteChecks() {
       const zip = await JSZip.loadAsync(fs.readFileSync(d.filePath));
       assert.ok(zip.file('[Content_Types].xml'), `${d.kind} is a valid OOXML zip`);
     }
-    assert.throws(() => svc.createDocument({ kind: 'xlsx', dir: 'C:\\Windows' }), /系统目录/, 'refuses to create documents in system directory');
+    const protectedSysDir = process.platform === 'win32' ? 'C:\\Windows' : '/etc';
+    assert.throws(() => svc.createDocument({ kind: 'xlsx', dir: protectedSysDir }), /系统目录/, 'refuses to create documents in system directory');
 
     // 4. Batch operations: Excel (cells, formula, range, rows, style, sheet)
     await svc.applyBatchOperations(xlsxDoc.filePath, [
