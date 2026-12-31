@@ -381,9 +381,29 @@ public static class ScreenshotOcrTool
         return 0;
     }
 
+    private static int RunSelfTest()
+    {
+        var langs = OcrEngine.AvailableRecognizerLanguages
+            .Select(l => "\"" + EscapeJson(l.LanguageTag) + "\"")
+            .ToArray();
+        Console.Out.WriteLine(string.Format(
+            "{{\"ok\":true,\"platform\":\"win32\",\"engine\":\"winrt-ocr\",\"languages\":[{0}]}}",
+            string.Join(",", langs)));
+        return 0;
+    }
+
     public static int Main(string[] args)
     {
         Console.OutputEncoding = new UTF8Encoding(false);
+        if (args != null && args.Length > 0 && args[0] == "--self-test")
+        {
+            try { return RunSelfTest(); }
+            catch (Exception ex)
+            {
+                Console.Error.Write(ex.GetBaseException() != null ? ex.GetBaseException().Message : ex.Message);
+                return 1;
+            }
+        }
         if (args != null && args.Length > 0 && args[0] == "--daemon")
         {
             try { return RunDaemon(); }

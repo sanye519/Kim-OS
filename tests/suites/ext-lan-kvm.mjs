@@ -566,99 +566,122 @@ export async function runLanKvmExtensionChecks() {
       assert.equal(shotSelf.ok, true, 'native C# Screenshot agent --self-test passed');
       assert.equal(shotSelf.tests, 5, 'all 5 native screenshot self-tests passed (including smart window/region snap)');
 
+      const ocrExe = await shotSvc.ensureOcrBinary();
+      const ocrSelfRaw = execFileSync(ocrExe, ['--self-test'], { encoding: 'utf8', windowsHide: true, timeout: 15000 }).trim();
+      const ocrSelf = JSON.parse(ocrSelfRaw);
+      assert.equal(ocrSelf.ok, true, 'native C# WinRT OCR helper --self-test passed');
+      assert.equal(ocrSelf.engine, 'winrt-ocr', 'native OCR helper reports winrt-ocr engine');
+      const ocrLangs = Array.isArray(ocrSelf.languages) ? ocrSelf.languages.map((x) => String(x || '').toLowerCase()) : [];
+      const hasZhOcr = ocrLangs.some((l) => l.startsWith('zh'));
+      const hasEnOcr = ocrLangs.some((l) => l.startsWith('en'));
+
       const ocrProbeFile = path.join(tmpDir, 'ocr-probe.png');
       fs.writeFileSync(ocrProbeFile, tinyPng);
       const ocrProbe = await shotSvc.ocrAndTranslateFile(ocrProbeFile, { translate: false });
-      assert.equal(ocrProbe.ok, true, `native C# WinRT OCR helper compiles and runs cleanly (${ocrProbe.error})`);
+      if (!ocrLangs.length) {
+        assert.equal(ocrProbe.ok, false, 'reports clean error when Windows host has no OCR language packs');
+        assert.ok(String(ocrProbe.error || '').includes('OCR 语言包'), `missing OCR pack error is user-readable (got "${ocrProbe.error}")`);
+      } else {
+        assert.equal(ocrProbe.ok, true, `native C# WinRT OCR helper compiles and runs cleanly (${ocrProbe.error})`);
 
-      const mixedOcrPng = path.join(tmpDir, 'ocr-mixed-text.png');
-      renderOcrTextPng(mixedOcrPng, ['离线翻译测试通过', 'Hello OCR 2026']);
-      const mixedOcr = await shotSvc.ocrAndTranslateFile(mixedOcrPng, { translate: false });
-      assert.equal(mixedOcr.ok, true, `real OCR text image recognition succeeds (${mixedOcr.error})`);
-      assert.ok(cleanWindowsOcrText(mixedOcr.text).includes('离线翻译测试通过'), `real WinRT OCR recognizes Chinese characters (got "${mixedOcr.text}")`);
-      assert.ok(/Hello\s*OCR\s*2026/i.test(mixedOcr.text), `real WinRT OCR recognizes English words & digits (got "${mixedOcr.text}")`);
-
-      const engOcrPng = path.join(tmpDir, 'ocr-en-text.png');
-      renderOcrTextPng(engOcrPng, ['Hello OCR 2026']);
-      const engOcr = await shotSvc.ocrAndTranslateFile(engOcrPng, { translate: false });
-      assert.equal(engOcr.ok, true, 'English-only image OCR succeeds');
-      assert.ok(/Hello\s*OCR\s*2026/i.test(engOcr.text), `English-only image OCR returns expected text (got "${engOcr.text}")`);
-      assert.equal(engOcr.targetLang, 'zh-CN', 'English OCR result auto-targets Simplified Chinese in full file flow');
-
-      let shotTrHits = 0;
-      const fakeShotTrServer = http.createServer(async (req, res) => {
-        if (req.url?.startsWith('/health')) {
-          res.writeHead(200, { 'content-type': 'application/json' });
-          res.end(JSON.stringify({ ok: true, engine: 'argos' }));
-          return;
+        const engOcrPng = path.join(tmpDir, 'ocr-en-text.png');
+        renderOcrTextPng(engOcrPng, ['Hello OCR 2026']);
+        const engOcr = await shotSvc.ocrAndTranslateFile(engOcrPng, { translate: false });
+        assert.equal(engOcr.ok, true, 'English-only image OCR succeeds');
+        if (hasEnOcr || hasZhOcr) {
+          assert.ok(/Hello\s*OCR\s*2026/i.test(engOcr.text), `English-only image OCR returns expected text (got "${engOcr.text}")`);
+          assert.equal(engOcr.targetLang, 'zh-CN', 'English OCR result auto-targets Simplified Chinese in full file flow');
         }
-        if (req.url === '/translate') {
-          for await (const _ of req) { /* drain request body */ }
-          shotTrHits += 1;
-          if (shotTrHits <= 2) {
-            res.writeHead(429, { 'content-type': 'application/json' });
-            res.end(JSON.stringify({ ok: false, error: '翻译队列已满' }));
+
+        const mixedOcrPng = path.join(tmpDir, 'ocr-mixed-text.png');
+        if (hasZhOcr) {
+          renderOcrTextPng(mixedOcrPng, ['离线翻译测试通过', 'Hello OCR 2026']);
+          const mixedOcr = await shotSvc.ocrAndTranslateFile(mixedOcrPng, { translate: false });
+          assert.equal(mixedOcr.ok, true, `real OCR text image recognition succeeds (${mixedOcr.error})`);
+          assert.ok(cleanWindowsOcrText(mixedOcr.text).includes('离线翻译测试通过'), `real WinRT OCR recognizes Chinese characters (got "${mixedOcr.text}")`);
+          assert.ok(/Hello\s*OCR\s*2026/i.test(mixedOcr.text), `real WinRT OCR recognizes English words & digits (got "${mixedOcr.text}")`);
+        }
+
+        let shotTrHits = 0;
+        const fakeShotTrServer = http.createServer(async (req, res) => {
+          if (req.url?.startsWith('/health')) {
+            res.writeHead(200, { 'content-type': 'application/json' });
+            res.end(JSON.stringify({ ok: true, engine: 'argos' }));
             return;
           }
-          res.writeHead(200, { 'content-type': 'application/json' });
-          res.end(JSON.stringify({ ok: true, translated: '主引擎排队重试后译文', engine: 'argos', targetLang: 'zh-CN' }));
-          return;
-        }
-        res.writeHead(404).end();
-      });
-      await new Promise((resolve) => fakeShotTrServer.listen(0, '127.0.0.1', resolve));
-      const prevShotTrPort = process.env.AGY_TRANSLATE_PORT;
-      try {
-        process.env.AGY_TRANSLATE_PORT = String(fakeShotTrServer.address().port);
-        const realShotTrSvc = createTranslateService({ ROOT_DIR, settings: { translateEngine: 'argos' }, log: () => {} });
-        const shotSvcFullTr = createScreenshotService({
-          ROOT_DIR, DATA_DIR: tmpDir, settings: { cwd: tmpDir, screenshot: {} }, saveSettings: () => {},
-          getTranslateService: () => realShotTrSvc, log: () => {},
+          if (req.url === '/translate') {
+            for await (const _ of req) { /* drain request body */ }
+            shotTrHits += 1;
+            if (shotTrHits <= 2) {
+              res.writeHead(429, { 'content-type': 'application/json' });
+              res.end(JSON.stringify({ ok: false, error: '翻译队列已满' }));
+              return;
+            }
+            res.writeHead(200, { 'content-type': 'application/json' });
+            res.end(JSON.stringify({ ok: true, translated: '主引擎排队重试后译文', engine: 'argos', targetLang: 'zh-CN' }));
+            return;
+          }
+          res.writeHead(404).end();
         });
-        const zhFull = await shotSvcFullTr.ocrAndTranslateFile(mixedOcrPng, { translate: true, targetLang: 'zh-CN' });
-        assert.equal(zhFull.ok, true, `full screenshot OCR+translate pipeline succeeds (${zhFull.error})`);
-        assert.ok(cleanWindowsOcrText(zhFull.text).includes('离线翻译测试通过'), 'full pipeline translates text actually recognized by OCR');
-        assert.equal(zhFull.translated, '主引擎排队重试后译文', 'screenshot service maxBusyRetries survives two consecutive 429 responses');
-        assert.equal(zhFull.translateError, '', 'full pipeline reports no translateError after successful retry');
-        assert.equal(shotTrHits, 3, `primary engine retried twice and succeeded on 3rd request without fallback (got ${shotTrHits} hits)`);
-        shotSvcFullTr.dispose();
-      } finally {
-        if (prevShotTrPort === undefined) delete process.env.AGY_TRANSLATE_PORT;
-        else process.env.AGY_TRANSLATE_PORT = prevShotTrPort;
-        fakeShotTrServer.closeAllConnections?.();
-        await new Promise((resolve) => fakeShotTrServer.close(resolve));
-      }
-
-      const fbCalls = [];
-      const fbTrSvc = {
-        localTranslate: async (text, engine, opts = {}) => {
-          fbCalls.push({
-            text,
-            engine: engine ?? null,
-            targetLang: opts.targetLang || '',
-            maxBusyRetries: opts.maxBusyRetries,
-            localOnly: Boolean(opts.localOnly),
+        await new Promise((resolve) => fakeShotTrServer.listen(0, '127.0.0.1', resolve));
+        const prevShotTrPort = process.env.AGY_TRANSLATE_PORT;
+        try {
+          process.env.AGY_TRANSLATE_PORT = String(fakeShotTrServer.address().port);
+          const realShotTrSvc = createTranslateService({ ROOT_DIR, settings: { translateEngine: 'argos' }, log: () => {} });
+          const shotSvcFullTr = createScreenshotService({
+            ROOT_DIR, DATA_DIR: tmpDir, settings: { cwd: tmpDir, screenshot: {} }, saveSettings: () => {},
+            getTranslateService: () => realShotTrSvc, log: () => {},
           });
-          if (engine === 'argos') return { translated: 'Argos备用引擎兜底译文', targetLang: 'zh-CN', engine: 'argos' };
-          return null;
-        },
-      };
-      const shotSvcFb = createScreenshotService({
-        ROOT_DIR, DATA_DIR: tmpDir, settings: { cwd: tmpDir, screenshot: {} }, saveSettings: () => {},
-        getTranslateService: () => fbTrSvc, log: () => {},
-      });
-      const fbRes = await shotSvcFb.ocrAndTranslateFile(engOcrPng, { translate: true });
-      assert.equal(fbRes.ok, true, 'Argos fallback flow returns ok');
-      assert.ok(/Hello\s*OCR\s*2026/i.test(fbRes.text), 'fallback flow OCR text came from real image recognition');
-      assert.equal(fbRes.translated, 'Argos备用引擎兜底译文', 'primary engine null result triggers Argos fallback translation');
-      assert.equal(fbRes.engine, 'argos', 'fallback result reports argos engine');
-      assert.equal(fbCalls.length, 2, 'primary attempted once and fallback attempted once');
-      assert.equal(fbCalls[0].engine, null, 'first translation attempt uses default engine');
-      assert.equal(fbCalls[0].targetLang, 'zh-CN', 'auto target zh-CN forwarded to primary translation call');
-      assert.equal(fbCalls[0].maxBusyRetries, 12, 'screenshot translation passes busy-retry budget to primary engine');
-      assert.equal(fbCalls[1].engine, 'argos', 'second translation attempt explicitly targets argos');
-      assert.equal(fbCalls[1].localOnly, true, 'Argos fallback requests localOnly mode');
-      shotSvcFb.dispose();
+          const fullPipelinePng = hasZhOcr ? mixedOcrPng : engOcrPng;
+          const zhFull = await shotSvcFullTr.ocrAndTranslateFile(fullPipelinePng, { translate: true, targetLang: 'zh-CN' });
+          assert.equal(zhFull.ok, true, `full screenshot OCR+translate pipeline succeeds (${zhFull.error})`);
+          if (hasZhOcr) {
+            assert.ok(cleanWindowsOcrText(zhFull.text).includes('离线翻译测试通过'), 'full pipeline translates text actually recognized by OCR');
+          } else {
+            assert.ok(/Hello\s*OCR\s*2026/i.test(zhFull.text), 'full pipeline translates English text recognized by OCR');
+          }
+          assert.equal(zhFull.translated, '主引擎排队重试后译文', 'screenshot service maxBusyRetries survives two consecutive 429 responses');
+          assert.equal(zhFull.translateError, '', 'full pipeline reports no translateError after successful retry');
+          assert.equal(shotTrHits, 3, `primary engine retried twice and succeeded on 3rd request without fallback (got ${shotTrHits} hits)`);
+          shotSvcFullTr.dispose();
+        } finally {
+          if (prevShotTrPort === undefined) delete process.env.AGY_TRANSLATE_PORT;
+          else process.env.AGY_TRANSLATE_PORT = prevShotTrPort;
+          fakeShotTrServer.closeAllConnections?.();
+          await new Promise((resolve) => fakeShotTrServer.close(resolve));
+        }
+
+        const fbCalls = [];
+        const fbTrSvc = {
+          localTranslate: async (text, engine, opts = {}) => {
+            fbCalls.push({
+              text,
+              engine: engine ?? null,
+              targetLang: opts.targetLang || '',
+              maxBusyRetries: opts.maxBusyRetries,
+              localOnly: Boolean(opts.localOnly),
+            });
+            if (engine === 'argos') return { translated: 'Argos备用引擎兜底译文', targetLang: 'zh-CN', engine: 'argos' };
+            return null;
+          },
+        };
+        const shotSvcFb = createScreenshotService({
+          ROOT_DIR, DATA_DIR: tmpDir, settings: { cwd: tmpDir, screenshot: {} }, saveSettings: () => {},
+          getTranslateService: () => fbTrSvc, log: () => {},
+        });
+        const fbRes = await shotSvcFb.ocrAndTranslateFile(engOcrPng, { translate: true });
+        assert.equal(fbRes.ok, true, 'Argos fallback flow returns ok');
+        assert.ok(/Hello\s*OCR\s*2026/i.test(fbRes.text), 'fallback flow OCR text came from real image recognition');
+        assert.equal(fbRes.translated, 'Argos备用引擎兜底译文', 'primary engine null result triggers Argos fallback translation');
+        assert.equal(fbRes.engine, 'argos', 'fallback result reports argos engine');
+        assert.equal(fbCalls.length, 2, 'primary attempted once and fallback attempted once');
+        assert.equal(fbCalls[0].engine, null, 'first translation attempt uses default engine');
+        assert.equal(fbCalls[0].targetLang, 'zh-CN', 'auto target zh-CN forwarded to primary translation call');
+        assert.equal(fbCalls[0].maxBusyRetries, 12, 'screenshot translation passes busy-retry budget to primary engine');
+        assert.equal(fbCalls[1].engine, 'argos', 'second translation attempt explicitly targets argos');
+        assert.equal(fbCalls[1].localOnly, true, 'Argos fallback requests localOnly mode');
+        shotSvcFb.dispose();
+      }
     } else if (process.platform === 'darwin' && shotSt0.compilerReady) {
       const shotSelf = await shotSvc.runSelfTest();
       assert.equal(shotSelf.ok, true, 'native Swift Screenshot agent --self-test passed on macOS');

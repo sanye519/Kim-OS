@@ -935,7 +935,9 @@ export async function runSecurityHardeningSmoke() {
   const seeded = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
   const aliasTrailingDot = `${fixture.dataDir}.`;
   const aliasDevice = `\\\\?\\${fixture.dataDir}`;
-  seeded.workspaces = [fixture.wsDir, fixture.root, aliasTrailingDot, aliasDevice];
+  seeded.workspaces = process.platform === 'win32'
+    ? [fixture.wsDir, fixture.root, aliasTrailingDot, aliasDevice]
+    : [fixture.wsDir, fixture.root, aliasDevice];
   fs.writeFileSync(settingsPath, JSON.stringify(seeded, null, 2), 'utf8');
   fs.writeFileSync(path.join(fixture.wsDir, '.env.local'), 'SECRET=1', 'utf8');
   fs.writeFileSync(path.join(fixture.wsDir, 'big.log'), '中'.repeat(400000), 'utf8');
@@ -1062,7 +1064,8 @@ export async function runSecurityHardeningSmoke() {
       chunks: [JSON.stringify({ parentDir: fixture.wsDir, name: 'brand-new-dir' })],
     });
     assert.equal(createNew.status, 200, '/api/workspaces/create still creates new folders');
-    for (const alias of [aliasTrailingDot, aliasDevice]) {
+    const deleteAliases = process.platform === 'win32' ? [aliasTrailingDot, aliasDevice] : [aliasDevice];
+    for (const alias of deleteAliases) {
       const del = await raw({
         method: 'POST', path: '/api/workspaces/delete', headers: { 'content-type': 'application/json' },
         chunks: [JSON.stringify({ cwd: alias, confirm: true })],
