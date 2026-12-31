@@ -1,0 +1,537 @@
+/* ============================================================================
+ * 01-primitives.css — Unified Reusable UI Primitives (Zone-Aware)
+ * ----------------------------------------------------------------------------
+ * Standard building blocks shared across all new & migrated panels:
+ *   - .agy-switch (sm / md spring toggle switch following --zone-accent)
+ *   - .agy-menu / .agy-menu-head / .agy-menu-row
+ * ============================================================================ */
+
+/* Unified Select Trigger Button (replaces native browser/Android <select> dialogs) */
+.agy-select-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+  cursor: pointer;
+}
+.agy-select-btn:disabled { opacity: .48; cursor: default; }
+
+/* Unified Spring Toggle Switch (auto-inherits --zone-accent) */
+.agy-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 34px;
+  height: 19px;
+  flex: 0 0 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, .15);
+  cursor: pointer;
+  transition: background-color .18s var(--ease-out-fluid);
+}
+[data-theme="dark"] .agy-switch {
+  background: rgba(255, 255, 255, .16);
+}
+.agy-switch i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2.5px rgba(0, 0, 0, .22);
+  transition: transform .18s var(--ease-spring);
+}
+.agy-switch.is-on {
+  background: var(--zone-accent);
+}
+.agy-switch.is-on i {
+  transform: translateX(15px);
+}
+.agy-switch--sm {
+  width: 28px;
+  height: 16px;
+  flex-basis: 28px;
+}
+.agy-switch--sm i {
+  width: 12px;
+  height: 12px;
+}
+.agy-switch--sm.is-on i {
+  transform: translateX(12px);
+}
+
+/* Unified Glass Popover Menu (Switch list / Action list) */
+.kmenu.agy-menu,
+.agy-menu {
+  min-width: 184px;
+  max-width: min(280px, calc(100vw - 24px));
+  padding: 6px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-soft);
+  background: color-mix(in srgb, var(--surface-raised) 94%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-popover);
+}
+[data-theme="dark"] .kmenu.agy-menu,
+[data-theme="dark"] .agy-menu {
+  border-color: var(--line);
+  background: rgba(14, 14, 14, .96);
+}
+.agy-menu-head {
+  padding: 4px 8px 7px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: var(--fs-2xs);
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: .01em;
+}
+.agy-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: min(320px, 46vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-right: -6px;
+  padding-right: 3px;
+}
+.kmenu.agy-menu .kmenu-list {
+  margin-right: -6px;
+  padding-right: 3px;
+}
+.agy-menu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line-soft);
+}
+.agy-menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  text-align: left;
+  transition: background-color .13s ease, color .13s ease;
+}
+.agy-menu-row:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.agy-menu-row.is-danger { color: var(--err); }
+.agy-menu-row.is-danger:hover { background: color-mix(in srgb, var(--err) 10%, transparent); }
+.agy-menu-row.is-switch { color: var(--muted); }
+.agy-menu-row.is-switch.is-on { color: var(--text); }
+.agy-menu-row-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.agy-menu-row-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  color: var(--muted);
+}
+.agy-menu-row:hover .agy-menu-row-ico { color: var(--text); }
+.agy-menu-row.is-danger .agy-menu-row-ico { color: var(--err); }
+.agy-menu-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.agy-menu-row-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+}
+.agy-menu-row.is-switch.is-on .agy-menu-row-label { font-weight: 500; }
+.agy-menu-row-desc {
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+/* Global Long-Press Anti-Fight Selection Guard & Unified Slide-Select Highlight */
+html.agy-lp-guard,
+html.agy-lp-guard * {
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+.kmenu .kmenu-row.is-slide-hover,
+.kmenu .kmenu-model-row.is-slide-hover,
+.kmenu .am-row.is-slide-hover,
+.kmenu .agy-menu-row.is-slide-hover,
+.menu .mi.is-slide-hover,
+.ctx-menu .ctx-item.is-slide-hover,
+.ideas-ctx-menu .ideas-ctx-item.is-slide-hover,
+.mm-list .mm-row.is-slide-hover,
+.slash .cmd.is-slide-hover,
+.acct-popover .acct-pop-item.is-slide-hover,
+.acct-popover .acct-menu-item.is-slide-hover,
+.seg button.is-slide-hover {
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-active);
+  color: var(--text);
+}
+[data-theme="dark"] .kmenu .kmenu-row.is-slide-hover,
+[data-theme="dark"] .kmenu .kmenu-model-row.is-slide-hover,
+[data-theme="dark"] .kmenu .am-row.is-slide-hover,
+[data-theme="dark"] .kmenu .agy-menu-row.is-slide-hover,
+[data-theme="dark"] .menu .mi.is-slide-hover,
+[data-theme="dark"] .ctx-menu .ctx-item.is-slide-hover,
+[data-theme="dark"] .ideas-ctx-menu .ideas-ctx-item.is-slide-hover,
+[data-theme="dark"] .mm-list .mm-row.is-slide-hover,
+[data-theme="dark"] .slash .cmd.is-slide-hover,
+[data-theme="dark"] .acct-popover .acct-pop-item.is-slide-hover,
+[data-theme="dark"] .acct-popover .acct-menu-item.is-slide-hover,
+[data-theme="dark"] .seg button.is-slide-hover {
+  background: var(--surface-hover);
+  box-shadow: none;
+  color: var(--text);
+}
+.ideas-ctx-menu .ideas-ctx-item.is-danger.is-slide-hover {
+  background: rgba(239, 68, 68, .12);
+  color: #ef4444;
+}
+[data-theme="dark"] .ideas-ctx-menu .ideas-ctx-item.is-danger.is-slide-hover {
+  background: rgba(239, 68, 68, .22);
+  color: #f87171;
+}
+.kmenu .kmenu-model-row.is-slide-hover .km-title,
+.menu .mi.is-slide-hover .mi-lbl,
+.ctx-menu .ctx-item.is-slide-hover .page-ctx-ico,
+.ctx-menu .ctx-item.is-slide-hover .page-ctx-chev {
+  color: inherit;
+}
+
+/* ── Universal 8-Way Resizable Panels & Modals (4 Edges + 4 Corners, DblClick Reset) ── */
+.agy-resizable-modal { position: relative; }
+.agy-rh {
+  position: absolute;
+  z-index: 61;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.agy-rh[data-rh="n"] { top: 0; left: 12px; right: 12px; height: 7px; cursor: ns-resize; }
+.agy-rh[data-rh="s"] { bottom: 0; left: 12px; right: 12px; height: 7px; cursor: ns-resize; }
+.agy-rh[data-rh="w"] { left: 0; top: 12px; bottom: 12px; width: 7px; cursor: ew-resize; }
+.agy-rh[data-rh="e"] { right: 0; top: 12px; bottom: 12px; width: 7px; cursor: ew-resize; }
+.agy-rh[data-rh="nw"] { top: 0; left: 0; width: 14px; height: 14px; cursor: nwse-resize; z-index: 62; }
+.agy-rh[data-rh="ne"] { top: 0; right: 0; width: 14px; height: 14px; cursor: nesw-resize; z-index: 62; }
+.agy-rh[data-rh="sw"] { bottom: 0; left: 0; width: 14px; height: 14px; cursor: nesw-resize; z-index: 62; }
+.agy-rh[data-rh="se"] { bottom: 0; right: 0; width: 14px; height: 14px; cursor: nwse-resize; z-index: 62; }
+
+.agy-rh::after {
+  content: '';
+  position: absolute;
+  opacity: 0;
+  border-radius: 999px;
+  background: var(--zone-accent, var(--brand-blue));
+  transition: opacity .14s ease;
+  pointer-events: none;
+}
+.agy-rh[data-rh="n"]::after { top: 2px; left: 22%; right: 22%; height: 2px; }
+.agy-rh[data-rh="s"]::after { bottom: 2px; left: 22%; right: 22%; height: 2px; }
+.agy-rh[data-rh="w"]::after { left: 2px; top: 22%; bottom: 22%; width: 2px; }
+.agy-rh[data-rh="e"]::after { right: 2px; top: 22%; bottom: 22%; width: 2px; }
+.agy-rh[data-rh="nw"]::after,
+.agy-rh[data-rh="ne"]::after,
+.agy-rh[data-rh="sw"]::after,
+.agy-rh[data-rh="se"]::after {
+  width: 7px;
+  height: 7px;
+  background: transparent;
+  border-radius: 2px;
+  border-style: solid;
+  border-color: var(--zone-accent, var(--brand-blue));
+  border-width: 0;
+}
+.agy-rh[data-rh="nw"]::after { top: 3px; left: 3px; border-top-width: 2px; border-left-width: 2px; }
+.agy-rh[data-rh="ne"]::after { top: 3px; right: 3px; border-top-width: 2px; border-right-width: 2px; }
+.agy-rh[data-rh="sw"]::after { bottom: 3px; left: 3px; border-bottom-width: 2px; border-left-width: 2px; }
+.agy-rh[data-rh="se"]::after { bottom: 3px; right: 3px; border-bottom-width: 2px; border-right-width: 2px; }
+
+.agy-rh:hover::after { opacity: .55; }
+.agy-rh.is-holding::after {
+  opacity: .72;
+  animation: agyRhHoldPulse .42s ease-out forwards;
+}
+.agy-rh.is-active::after { opacity: .92; }
+@keyframes agyRhHoldPulse {
+  0% { opacity: .35; transform: scaleX(.45); }
+  100% { opacity: .88; transform: scaleX(1); }
+}
+
+/* Top centered gray drag pill bar for composer bar popovers (static visual, no hover/grab chrome) */
+.agy-pop-dragbar {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 88px;
+  height: 15px;
+  z-index: 64;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.agy-pop-dragbar-pill {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text, #111827) 22%, transparent);
+}
+[data-theme="dark"] .agy-pop-dragbar-pill {
+  background: rgba(255, 255, 255, .24);
+}
+.agy-pop-pin-btn {
+  position: absolute;
+  top: 5px;
+  right: 10px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted, #8e8e93);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 66;
+  transition: color .12s ease, background-color .12s ease, transform .12s ease;
+}
+.agy-pop-pin-btn svg { width: 15px; height: 15px; display: block; }
+.agy-resizable.is-agy-detached > button.agy-pop-pin-btn { display: inline-flex; }
+.agy-pop-pin-btn:hover { color: var(--text, #111827); background: rgba(15, 23, 42, .07); }
+.agy-pop-pin-btn:active { transform: scale(.94); }
+.agy-pop-pin-btn.is-pinned { color: var(--text, #111827); background: rgba(15, 23, 42, .09); }
+[data-theme="dark"] .agy-pop-pin-btn:hover { color: var(--text, #fff); background: rgba(255, 255, 255, .10); }
+[data-theme="dark"] .agy-pop-pin-btn.is-pinned { color: var(--text, #f5f5f5); background: rgba(255, 255, 255, .14); }
+
+/* Subtle breathing room at top of popovers with drag handle pill (keep identical vertical offset when detached so content never jumps down) */
+.ideas-popover.agy-has-dragbar .ideas-head { padding-top: 16px; }
+.usage-popover.agy-has-dragbar { padding-top: 16px; }
+.bg-agents-pop.agy-has-dragbar { padding-top: 16px; }
+.ctx-popover.agy-has-dragbar { padding-top: 16px; }
+.steps-list.agy-has-dragbar { padding-top: 15px; }
+.agy-resizable.is-agy-detached > .agy-pop-pin-btn { top: 4px; right: 8px; }
+.agy-resizable.is-agy-detached.usage-popover .quota-tabs { padding-right: 34px; }
+
+/* Detached free-floating popover state */
+.agy-resizable.is-agy-detached {
+  position: fixed !important;
+  right: auto !important;
+  bottom: auto !important;
+  z-index: 420 !important;
+  transform-origin: top left !important;
+  animation: none !important;
+}
+.ideas-popover.is-floating-fallback.is-agy-detached {
+  translate: none;
+  transform: none;
+}
+
+/* Smooth 120fps drag/resize: isolate layout & cancel fill-mode entrance animation so transform tracks live */
+.agy-resizable.is-agy-dragging-now {
+  contain: layout style;
+  will-change: width, height, left, top, transform;
+  animation: none !important;
+}
+.agy-resizable.is-agy-dragging-now *,
+.agy-resizable.is-agy-dragging-now *::before,
+.agy-resizable.is-agy-dragging-now *::after {
+  transition: none !important;
+  animation-play-state: paused !important;
+}
+
+/* Right-click context menu for composer bar popovers */
+.agy-pop-ctx-menu {
+  z-index: 680 !important;
+  min-width: 148px;
+}
+
+html.is-agy-resizing,
+html.is-agy-resizing * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+html.is-agy-resizing iframe {
+  pointer-events: none !important;
+}
+
+@media (max-width: 640px) {
+  .agy-pop-dragbar { display: none; }
+}
+
+/* Unified default max-height standard for all composer-bar popovers & mobile visual viewport */
+:root {
+  --agy-vvh: 100vh;
+  --agy-vv-top: 0px;
+  --composer-pop-max-h: min(460px, calc(var(--agy-vvh) - 180px));
+}
+@supports (height: 100dvh) {
+  :root {
+    --agy-vvh: 100dvh;
+  }
+}
+
+/* Smooth inner flex/scroll adaptation when popovers/modals are user-resized */
+.bg-agents-pop.is-agy-resized {
+  display: flex;
+  flex-direction: column;
+}
+.bg-agents-pop.is-agy-resized-h {
+  max-height: none;
+}
+.bg-agents-pop.is-agy-resized-h .sa-list {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+.usage-popover.is-agy-resized-h,
+.ideas-popover.is-agy-resized-h,
+.wt-modal-shell.is-agy-resized-h {
+  max-height: none;
+}
+.status-pills-row .steps-list {
+  overflow: hidden;
+  max-height: var(--composer-pop-max-h);
+}
+.steps-scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  max-height: calc(var(--composer-pop-max-h) - 36px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.steps-list.is-agy-resized {
+  max-width: none;
+}
+.steps-list.is-agy-resized-h {
+  max-height: none;
+}
+.steps-list.is-agy-resized-h .steps-scroll {
+  max-height: none;
+}
+.ctx-popover.is-agy-resized {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ctx-popover.is-agy-resized-h {
+  max-height: none;
+}
+.ctx-popover.is-agy-resized-h .ctx-pop-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 640px) {
+  .agy-rh { display: none; }
+}
+
+/* ============================================================================
+ * Global Anti-Orphan Column Header & Adaptive Data-Grid Primitives
+ * Prevents CJK column labels / numeric metrics from wrapping into orphan chars
+ * when popovers resize or global font-scale increases.
+ * ============================================================================ */
+
+/* Hide native number spin buttons; keyboard arrows and min/max constraints stay intact */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* ============================================================================
+ * Unified mouse-hover tooltip (.agy-hover-tip)
+ * Replaces OS native `title` bubbles and ad-hoc [data-tip] pseudo tooltips.
+ * Uses app UI font (--font-ui), rounded dark bubble in light mode and elevated
+ * bordered dark bubble in dark mode, multi-line wrap and viewport clamping.
+ * ========================================================================== */
+.agy-hover-tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 12000;
+  max-width: min(360px, calc(100vw - 24px));
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #141414;
+  color: #f5f5f5;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.08);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+:root[data-theme="dark"] .agy-hover-tip {
+  background: #1f1f1f;
+  color: #f5f5f5;
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
+}
+.agy-hover-tip.has-foot { padding: 0; overflow: hidden; }
+.agy-hover-tip-body { padding: 7px 11px; }
+.agy-hover-tip-foot {
+  padding: 5px 11px;
+  border-top: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.agy-hover-tip.is-visible { opacity: 1; transform: translateY(0); }
+.agy-hover-tip[hidden] { display: none !important; }

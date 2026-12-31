@@ -1,0 +1,36 @@
+{
+  "name": "kim-os",
+  "version": "1.0.0",
+  "description": "Kim OS —— 支持 Antigravity 与 Kimi Code 双 ACP 内核的本地网关与桌面/移动端自适应工作台",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "antigravity",
+    "acp",
+    "ai-agent",
+    "workbench",
+    "mcp",
+    "subagent",
+    "kimi-code"
+  ],
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "build:web": "npm --prefix web run build",
+    "build:web:debug": "npm --prefix web run build:islands -- --sourcemap",
+    "build:islands": "npm --prefix web run build:islands",
+    "check": "node tests/smoke.mjs",
+    "check:fast": "node tests/smoke.mjs --fast",
+    "check:e2e": "node tests/smoke.mjs --e2e",
+    "check:browser-dual": "node tests/smoke.mjs --suite=browser-dual",
+    "check:dual": "node tools/test-dual-device.mjs",
+    "check:dual:bg": "node tools/test-dual-device.mjs --background"
+  },
+  "dependencies": {
+    "@agentclientprotocol/sdk": "2.9.1",
+    "exceljs": "^4.4.0",
+    "jszip": "^3.10.2"
+  }
+}

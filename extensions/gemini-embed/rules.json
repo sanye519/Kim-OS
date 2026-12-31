@@ -1,0 +1,120 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "responseHeaders": [
+        { "header": "x-frame-options", "operation": "remove" },
+        { "header": "content-security-policy", "operation": "remove" },
+        { "header": "content-security-policy-report-only", "operation": "remove" },
+        { "header": "cross-origin-resource-policy", "operation": "remove" }
+      ]
+    },
+    "condition": {
+      "initiatorDomains": [
+        "127.0.0.1",
+        "localhost",
+        "gemini.google.com",
+        "accounts.google.com",
+        "ogs.google.com"
+      ],
+      "requestDomains": ["gemini.google.com"],
+      "resourceTypes": ["sub_frame"]
+    }
+  },
+  {
+    "id": 2,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [
+        { "header": "sec-fetch-site", "operation": "set", "value": "same-site" },
+        { "header": "sec-fetch-dest", "operation": "set", "value": "document" }
+      ],
+      "responseHeaders": [
+        { "header": "x-frame-options", "operation": "remove" },
+        { "header": "content-security-policy", "operation": "remove" },
+        { "header": "content-security-policy-report-only", "operation": "remove" },
+        { "header": "cross-origin-resource-policy", "operation": "remove" },
+        { "header": "cross-origin-opener-policy", "operation": "remove" },
+        { "header": "cross-origin-embedder-policy", "operation": "remove" }
+      ]
+    },
+    "condition": {
+      "initiatorDomains": [
+        "127.0.0.1",
+        "localhost",
+        "gemini.google.com",
+        "flow.google.com",
+        "labs.google",
+        "flow.google",
+        "accounts.google.com",
+        "ogs.google.com",
+        "myaccount.google.com"
+      ],
+      "requestDomains": [
+        "accounts.google.com",
+        "ogs.google.com",
+        "myaccount.google.com"
+      ],
+      "resourceTypes": ["sub_frame"]
+    }
+  },
+  {
+    "id": 3,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [
+        { "header": "sec-fetch-site", "operation": "set", "value": "none" },
+        { "header": "sec-fetch-dest", "operation": "set", "value": "document" },
+        { "header": "referer", "operation": "remove" }
+      ],
+      "responseHeaders": [
+        { "header": "x-frame-options", "operation": "remove" },
+        { "header": "content-security-policy", "operation": "remove" },
+        { "header": "content-security-policy-report-only", "operation": "remove" },
+        { "header": "cross-origin-resource-policy", "operation": "remove" },
+        { "header": "cross-origin-opener-policy", "operation": "remove" },
+        { "header": "cross-origin-embedder-policy", "operation": "remove" }
+      ]
+    },
+    "condition": {
+      "initiatorDomains": ["127.0.0.1", "localhost"],
+      "requestDomains": ["flow.google.com", "labs.google", "flow.google"],
+      "resourceTypes": ["sub_frame"]
+    }
+  },
+  {
+    "id": 4,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [
+        { "header": "sec-fetch-site", "operation": "set", "value": "same-site" },
+        { "header": "sec-fetch-dest", "operation": "set", "value": "document" }
+      ],
+      "responseHeaders": [
+        { "header": "x-frame-options", "operation": "remove" },
+        { "header": "content-security-policy", "operation": "remove" },
+        { "header": "content-security-policy-report-only", "operation": "remove" },
+        { "header": "cross-origin-resource-policy", "operation": "remove" },
+        { "header": "cross-origin-opener-policy", "operation": "remove" },
+        { "header": "cross-origin-embedder-policy", "operation": "remove" }
+      ]
+    },
+    "condition": {
+      "initiatorDomains": [
+        "flow.google.com",
+        "labs.google",
+        "flow.google",
+        "accounts.google.com",
+        "ogs.google.com",
+        "myaccount.google.com"
+      ],
+      "requestDomains": ["flow.google.com", "labs.google", "flow.google"],
+      "resourceTypes": ["sub_frame"]
+    }
+  }
+]

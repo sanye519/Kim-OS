@@ -1,0 +1,121 @@
+{
+  "manifest_version": 3,
+  "name": "Kim OS · Gemini & Flow 内嵌",
+  "version": "1.9.8",
+  "description": "让 Gemini 与 Google Flow 官网直接内嵌显示在 Kim OS 中。",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "declarativeNetRequestWithHostAccess",
+    "contentSettings",
+    "debugger"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "host_permissions": [
+    "https://gemini.google.com/*",
+    "https://accounts.google.com/*",
+    "https://ogs.google.com/*",
+    "https://myaccount.google.com/*",
+    "https://flow.google.com/*",
+    "https://labs.google/*",
+    "https://flow.google/*",
+    "https://*.googleusercontent.com/*",
+    "https://*.googleapis.com/*",
+    "https://storage.googleapis.com/*",
+    "https://*.googlevideo.com/*"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "gemini_embed_headers",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://127.0.0.1:7791/*",
+        "http://localhost:7791/*"
+      ],
+      "js": [
+        "host.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://gemini.google.com/*"
+      ],
+      "js": [
+        "shared.js",
+        "gemini.js"
+      ],
+      "css": [
+        "gemini.css"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://flow.google.com/*",
+        "https://labs.google/*",
+        "https://flow.google/*"
+      ],
+      "js": [
+        "shared.js",
+        "flow.js"
+      ],
+      "css": [
+        "gemini.css"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://flow.google.com/*",
+        "https://labs.google/*",
+        "https://flow.google/*"
+      ],
+      "js": [
+        "flow-main-bridge.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://gemini.google.com/*"
+      ],
+      "js": [
+        "gemini-main-bridge.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://accounts.google.com/*",
+        "https://ogs.google.com/*",
+        "https://myaccount.google.com/*",
+        "https://labs.google/fx/api/auth/*"
+      ],
+      "js": [
+        "auth-guard.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ]
+}

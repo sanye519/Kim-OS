@@ -1,0 +1,299 @@
+/* ============================================================================
+ * 00-tokens.css — Kim OS Unified Design Tokens (Pure White & Crisp Edge Shadow)
+ * ----------------------------------------------------------------------------
+ * Unified airy palette across Sidebar, Chat Thread, Composer, Right Panel,
+ * Settings Center & Overlays:
+ *   - Light: Pure snow-white (#ffffff) + edge-shadow separation + Settings blue (#1783ff)
+ *   - Dark:  Pure true black (#000000), neutral charcoal card (#0a0a0a), crisp sky blue (#3298ff)
+ * ============================================================================ */
+
+:root {
+  color-scheme: light;
+  /* Core neutrals (Light — Pure Snow-White + crisp edge-shadow separation) */
+  --bg: #ffffff;
+  --side: #ffffff;
+  --surface: #ffffff;
+  --surface-soft: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-popover: rgba(255, 255, 255, .98);
+  --surface-modal: #ffffff;
+  --surface-hover: rgba(15, 23, 42, .036);
+  --surface-active: #ffffff;
+  --ice-tint: #ffffff;
+  --user-bg: #ffffff;
+  --line: rgba(15, 23, 42, .085);
+  --line-soft: rgba(15, 23, 42, .05);
+  --text: #0f172a;
+  --text-2: rgba(15, 23, 42, .60);
+  --muted: rgba(15, 23, 42, .42);
+
+  /* Brand & semantic accents (Light — Settings native blue + glacier sky) */
+  --brand-blue: #1783ff;
+  --brand-blue-strong: #1274eb;
+  --brand-sky: #72beff;
+  --brand-ice: #b8deff;
+  --brand-blue-soft: rgba(23, 131, 255, .085);
+  --brand-blue-whisper: rgba(23, 131, 255, .038);
+  --brand-blue-border: rgba(23, 131, 255, .24);
+
+  /* Unified tonal blue button bases (airy mist-blue fill + crisp blue label) */
+  --btn-blue-bg: rgba(23, 131, 255, .085);
+  --btn-blue-bg-hover: rgba(23, 131, 255, .14);
+  --btn-blue-fg: #1274eb;
+  --btn-blue-border: rgba(23, 131, 255, .18);
+
+  /* Unified Ideas / Star / Question-Card yellow (single source of truth: #facc15) */
+  --brand-yellow: #facc15;
+  --brand-yellow-rgb: 250, 204, 21;
+  --brand-yellow-soft: rgba(250, 204, 21, .22);
+  --brand-yellow-whisper: rgba(250, 204, 21, .12);
+  --brand-yellow-border: rgba(250, 204, 21, .45);
+  --brand-yellow-ink: #a16207;
+  --brand-yellow-on: #422006;
+
+  /* Accent aliases */
+  --accent: var(--brand-blue);
+  --accent-soft: var(--brand-blue-soft);
+
+  /* Unified zone accent */
+  --zone-accent: var(--brand-blue);
+  --zone-accent-strong: var(--brand-blue-strong);
+  --zone-accent-soft: var(--brand-blue-soft);
+  --zone-accent-border: var(--brand-blue-border);
+
+  /* Status semantics (minimal functional indicators only) */
+  --ok: #108a4c;
+  --err: #d93025;
+  --danger-fg: #dc2626;
+  --danger-soft: rgba(220, 38, 38, .085);
+  --text-strong: #0f172a;
+  --surface-pill: #ffffff;
+  --border-strong: rgba(15, 23, 42, .13);
+  --scrim-soft: rgba(15, 23, 42, .22);
+
+  /* Radii, elevation & motion tokens */
+  --radius-sm: 7px;
+  --radius-popover: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-modal: 18px;
+  --radius-pill: 999px;
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, .055), 0 1px 3px rgba(0, 0, 0, .035), 0 0 0 1px rgba(0, 0, 0, .035);
+  --shadow-pill: 0 1px 4px rgba(0, 0, 0, .055), 0 0 0 1px rgba(0, 0, 0, .045);
+  --shadow-active: 0 1px 3px rgba(0, 0, 0, .07), 0 4px 12px rgba(0, 0, 0, .05), 0 0 0 1px rgba(0, 0, 0, .04);
+  --shadow-popover: 0 12px 32px rgba(0, 0, 0, .09), 0 2px 8px rgba(0, 0, 0, .04), 0 0 0 1px rgba(0, 0, 0, .04);
+  --shadow-modal: 0 20px 54px rgba(0, 0, 0, .13), 0 4px 16px rgba(0, 0, 0, .05), 0 0 0 1px rgba(0, 0, 0, .045);
+  --ease-out-fluid: cubic-bezier(.22, 1, .36, 1);
+  --ease-enter: cubic-bezier(.22, 1, .36, 1);
+  --ease-exit: cubic-bezier(.4, 0, .2, 1);
+  --ease-spring: cubic-bezier(.34, 1.45, .64, 1);
+  --dur-pop-in: 170ms;
+  --dur-pop-out: 130ms;
+  --dur-modal-in: 200ms;
+  --dur-modal-out: 145ms;
+  --dur-drawer-in: 210ms;
+  --dur-drawer-out: 165ms;
+
+  /* Typography & font scale (Unified offline Noto Sans SC Basic Latin + CJK; monospace uses OS fonts) */
+  --ui-shift: 0px;
+  --base-fs: 14px;
+  --font-ui: "Noto Sans SC", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-chat: var(--font-ui);
+  --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  --fs-2xs: calc(11px + var(--ui-shift));
+  --fs-xs: calc(12px + var(--ui-shift));
+  --fs-sm: calc(13px + var(--ui-shift));
+  --fs-md: calc(14px + var(--ui-shift));
+  --fs-lg: calc(15px + var(--ui-shift));
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* Core neutrals (Dark — Pure true black + neutral charcoal cards, zero blue tint) */
+  --bg: #000000;
+  --side: #050505;
+  --surface: #0a0a0a;
+  --surface-soft: #080808;
+  --surface-raised: #0e0e0e;
+  --surface-popover: #111111;
+  --surface-modal: #0a0a0a;
+  --surface-hover: rgba(255, 255, 255, .06);
+  --surface-active: rgba(255, 255, 255, .10);
+  --ice-tint: rgba(255, 255, 255, .09);
+  --user-bg: #141414;
+  --line: rgba(255, 255, 255, .10);
+  --line-soft: rgba(255, 255, 255, .07);
+  --text: #f5f5f5;
+  --text-2: rgba(255, 255, 255, .64);
+  --muted: rgba(255, 255, 255, .44);
+
+  --brand-blue: #3298ff;
+  --brand-blue-strong: #68b8ff;
+  --brand-sky: #84c8ff;
+  --brand-ice: #c2e3ff;
+  --brand-blue-soft: rgba(50, 152, 255, .13);
+  --brand-blue-whisper: rgba(50, 152, 255, .055);
+  --brand-blue-border: rgba(104, 184, 255, .30);
+
+  /* Tonal blue buttons (dark theme contrast tuning) */
+  --btn-blue-bg: rgba(50, 152, 255, .14);
+  --btn-blue-bg-hover: rgba(50, 152, 255, .22);
+  --btn-blue-fg: #68b8ff;
+  --btn-blue-border: rgba(104, 184, 255, .24);
+
+  /* Unified Ideas / Star / Question-Card yellow (dark theme contrast tuning) */
+  --brand-yellow: #facc15;
+  --brand-yellow-rgb: 250, 204, 21;
+  --brand-yellow-soft: rgba(250, 204, 21, .20);
+  --brand-yellow-whisper: rgba(250, 204, 21, .11);
+  --brand-yellow-border: rgba(250, 204, 21, .36);
+  --brand-yellow-ink: #fde047;
+  --brand-yellow-on: #422006;
+
+  --accent: var(--brand-blue);
+  --accent-soft: var(--brand-blue-soft);
+
+  --zone-accent: var(--brand-blue);
+  --zone-accent-strong: var(--brand-blue-strong);
+  --zone-accent-soft: var(--brand-blue-soft);
+  --zone-accent-border: var(--brand-blue-border);
+
+  --ok: #34d399;
+  --err: #f87171;
+  --danger-fg: #f87171;
+  --danger-soft: rgba(248, 113, 113, .13);
+  --text-strong: #ffffff;
+  --surface-pill: #141414;
+  --border-strong: rgba(255, 255, 255, .16);
+  --scrim-soft: rgba(0, 0, 0, .64);
+
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, .42), 0 0 0 1px var(--line-soft);
+  --shadow-pill: 0 1px 4px rgba(0, 0, 0, .36), 0 0 0 1px var(--line-soft);
+  --shadow-active: none;
+  --shadow-popover: 0 18px 44px rgba(0, 0, 0, .72), 0 0 0 1px rgba(255, 255, 255, .09);
+  --shadow-modal: 0 24px 64px rgba(0, 0, 0, .78), 0 0 0 1px rgba(255, 255, 255, .09);
+}
+
+/* Unified Zone Accent Inheritance (all zones share the Settings blue family) */
+[data-zone="blue"],
+[data-zone="purple"],
+.side,
+.settings,
+.acct-popover,
+.ctx-menu,
+.chat-col,
+.right-panel,
+.composer,
+.bg-agents-bar,
+.usage-popover,
+.ctx-popover,
+.docprev-shell,
+.rp-center-shell,
+.wt-modal-shell,
+.kmenu {
+  --zone-accent: var(--brand-blue);
+  --zone-accent-strong: var(--brand-blue-strong);
+  --zone-accent-soft: var(--brand-blue-soft);
+  --zone-accent-border: var(--brand-blue-border);
+}
+
+:root[data-font-scale="small"] { --ui-shift: -2px; --base-fs: 12px; }
+:root[data-font-scale="medium"] { --ui-shift: 0px; --base-fs: 14px; }
+:root[data-font-scale="large"] { --ui-shift: 2px; --base-fs: 16px; }
+:root[data-font-scale="xlarge"] { --ui-shift: 4px; --base-fs: 18px; }
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html.is-theme-switching *,
+html.is-theme-switching *::before,
+html.is-theme-switching *::after {
+  transition-property: none !important;
+}
+
+button:focus { outline: none; }
+@media (hover: hover) and (pointer: fine) {
+  button:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--zone-accent, var(--accent)) 45%, transparent);
+    outline-offset: 2px;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  button:focus,
+  button:focus-visible,
+  a:focus,
+  a:focus-visible,
+  [role="button"]:focus,
+  [role="button"]:focus-visible,
+  [tabindex]:focus,
+  [tabindex]:focus-visible {
+    outline: none;
+  }
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: var(--base-fs)/1.65 var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+.app {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  display: flex;
+  overflow: hidden;
+}
+@media (max-width: 860px) {
+  .app {
+    top: var(--agy-vv-top, 0px);
+    bottom: auto;
+    height: var(--agy-vvh, 100dvh);
+  }
+}
+.grow { flex: 1; }
+.side-backdrop { display: none; }
+
+.kicon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+.kicon svg { width: 100%; height: 100%; display: block; }
+
+/* ── Global Scrollbar ── */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, .16) transparent;
+  }
+}
+*::-webkit-scrollbar { width: 3px; height: 6px; }
+*::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+*::-webkit-scrollbar-track { background: transparent; margin: 6px 0; }
+*::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, .16); border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, .30);
+}
+@supports not selector(::-webkit-scrollbar) {
+  [data-theme="dark"] * { scrollbar-color: rgba(255, 255, 255, .20) transparent; }
+}
+[data-theme="dark"] *::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .20); }
+[data-theme="dark"] *::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .36); }
