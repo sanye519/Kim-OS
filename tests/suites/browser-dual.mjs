@@ -188,57 +188,94 @@ export async function runDualDeviceBrowserChecks({ optional = false, t = null } 
     });
     assert.equal(health.ok, true, 'dual-device isolated server healthy');
 
-    const chromeArgs = [
-      '--headless=new',
-      `--remote-debugging-port=${cdpPort}`,
-      `--user-data-dir=${profileDir}`,
-      '--no-first-run',
-      '--no-default-browser-check',
-      '--disable-gpu',
-      '--disable-extensions',
-      '--disable-background-networking',
-      '--disable-crash-reporter',
-      '--disable-breakpad',
-      '--disable-sync',
-      '--metrics-recording-only',
-      '--mute-audio',
-      '--window-size=1366,820',
-      '--window-position=-32000,-32000',
-      '--disable-background-timer-throttling',
-      '--disable-renderer-backgrounding',
-      '--disable-backgrounding-occluded-windows',
-      '--disable-features=CalculateNativeWinOcclusion',
-      'about:blank',
-    ];
-    if (process.env.AGY_BROWSER_NO_SANDBOX === '1') chromeArgs.push('--no-sandbox');
+    let activeCdpPort = cdpPort;
+    const launchHeadlessBrowser = async (port, userDataDir) => {
+      const chromeArgs = [
+        '--headless=new',
+        `--remote-debugging-port=${port}`,
+        `--user-data-dir=${userDataDir}`,
+        '--no-first-run',
+        '--no-default-browser-check',
+        '--disable-gpu',
+        '--disable-extensions',
+        '--disable-background-networking',
+        '--disable-crash-reporter',
+        '--disable-breakpad',
+        '--disable-sync',
+        '--metrics-recording-only',
+        '--mute-audio',
+        '--password-store=basic',
+        '--use-mock-keychain',
+        '--window-size=1366,820',
+        '--window-position=-32000,-32000',
+        '--disable-background-timer-throttling',
+        '--disable-renderer-backgrounding',
+        '--disable-backgrounding-occluded-windows',
+        '--disable-features=CalculateNativeWinOcclusion',
+        'about:blank',
+      ];
+      if (process.platform === 'linux') chromeArgs.push('--disable-dev-shm-usage');
+      if (process.env.AGY_BROWSER_NO_SANDBOX === '1' || (process.env.CI === 'true' && process.platform === 'linux')) {
+        chromeArgs.push('--no-sandbox');
+      }
 
-    browserChild = spawn(exe, chromeArgs, {
-      stdio: ['ignore', 'ignore', 'pipe'],
-      windowsHide: true,
-    });
-    try { os.setPriority(browserChild.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* ignore */ }
+      const child = spawn(exe, chromeArgs, {
+        stdio: ['ignore', 'ignore', 'pipe'],
+        windowsHide: true,
+      });
+      try { os.setPriority(child.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* ignore */ }
 
-    if (process.platform === 'win32') {
-      const out = execFileSync('powershell.exe', [
-        '-NoProfile', '-Command',
-        `(Get-Process -Id ${browserChild.pid} -ErrorAction Stop).MainWindowHandle`,
-      ], { encoding: 'utf8', windowsHide: true }).trim();
-      assert.equal(Number(out), 0, 'dual-device headless browser must have zero visible foreground window handles');
-    }
+      let browserStderr = '';
+      let exitedCode = null;
+      child.stderr?.on('data', (d) => {
+        browserStderr += d.toString();
+        if (browserStderr.length > 4000) browserStderr = browserStderr.slice(-4000);
+      });
+      child.once('exit', (code, signal) => {
+        exitedCode = signal ? `signal ${signal}` : String(code ?? 'unknown');
+      });
 
-    browserCdp = await (async () => {
-      const deadline = Date.now() + 12000;
+      if (process.platform === 'win32') {
+        const out = execFileSync('powershell.exe', [
+          '-NoProfile', '-Command',
+          `(Get-Process -Id ${child.pid} -ErrorAction Stop).MainWindowHandle`,
+        ], { encoding: 'utf8', windowsHide: true }).trim();
+        assert.equal(Number(out), 0, 'dual-device headless browser must have zero visible foreground window handles');
+      }
+
+      const deadline = Date.now() + 30000;
       let version = null;
       while (Date.now() < deadline) {
+        if (exitedCode !== null) break;
         try {
-          version = await httpRequestJson(`http://127.0.0.1:${cdpPort}/json/version`, 'GET', 1200);
+          version = await httpRequestJson(`http://127.0.0.1:${port}/json/version`, 'GET', 1500);
           if (version?.webSocketDebuggerUrl) break;
         } catch { /* retry */ }
         await new Promise((r) => setTimeout(r, 150));
       }
-      if (!version?.webSocketDebuggerUrl) throw new Error(`dual-device browser CDP not ready on ${cdpPort}`);
-      return cdpRawConnect(version.webSocketDebuggerUrl);
-    })();
+      if (!version?.webSocketDebuggerUrl) {
+        await stopChild(child);
+        const detail = [
+          exitedCode !== null ? `exit=${exitedCode}` : 'timeout=30000ms',
+          browserStderr.trim() ? `stderr=${browserStderr.trim().slice(-600)}` : '',
+        ].filter(Boolean).join(' ');
+        throw new Error(`dual-device browser CDP not ready on ${port} (${detail})`);
+      }
+      return { child, cdp: await cdpRawConnect(version.webSocketDebuggerUrl) };
+    };
+
+    try {
+      const launched = await launchHeadlessBrowser(activeCdpPort, path.join(profileDir, 'run1'));
+      browserChild = launched.child;
+      browserCdp = launched.cdp;
+    } catch (firstErr) {
+      activeCdpPort = await findFreePort();
+      const launched = await launchHeadlessBrowser(activeCdpPort, path.join(profileDir, 'run2')).catch((secondErr) => {
+        throw new Error(`${secondErr.message} [first attempt: ${firstErr.message}]`);
+      });
+      browserChild = launched.child;
+      browserCdp = launched.cdp;
+    }
 
     const createIsolatedDeviceTarget = async ({ mobile }) => {
       const ctxRes = await browserCdp.call('Target.createBrowserContext', { disposeOnDetach: false }, 8000);
@@ -248,7 +285,7 @@ export async function runDualDeviceBrowserChecks({ optional = false, t = null } 
       let wsUrl = '';
       const deadline = Date.now() + 10000;
       while (Date.now() < deadline) {
-        const list = await httpRequestJson(`http://127.0.0.1:${cdpPort}/json/list`, 'GET', 1500).catch(() => []);
+        const list = await httpRequestJson(`http://127.0.0.1:${activeCdpPort}/json/list`, 'GET', 1500).catch(() => []);
         const hit = Array.isArray(list) ? list.find((x) => x.id === targetId) : null;
         if (hit?.webSocketDebuggerUrl) { wsUrl = hit.webSocketDebuggerUrl; break; }
         await new Promise((r) => setTimeout(r, 120));
@@ -1998,6 +2035,16 @@ export async function runDualDeviceBrowserChecks({ optional = false, t = null } 
     assert.equal(themeSwitchCheck.afterDark.stored, 'dark', 'mobile theme switch persists to localStorage');
     assert.equal(themeSwitchCheck.backToLight, 'light', 'mobile theme switch returns cleanly to light');
     await mobile.client.evalVal(`window.closeSettings?.(); return true;`);
+    // Wait for mobile's lightBtn preference sync to settle on server & desktop before desktop switches theme
+    {
+      const settleDeadline = Date.now() + 5000;
+      while (Date.now() < settleDeadline) {
+        const res = await fetchJson(baseUrl, '/api/client-prefs').catch(() => null);
+        if (res?.prefs?.uiPrefs?.data?.theme === 'light') break;
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      await desktop.client.waitFor(`document.documentElement.dataset.theme === 'light'`, 'desktop settled back to light theme', 5000);
+    }
 
     // 2.14b) Desktop dark-mode focused composer keeps dark surface background (guards against white-flash regression)
     const darkComposerCheck = await desktop.client.evalVal(`
@@ -2006,6 +2053,7 @@ export async function runDualDeviceBrowserChecks({ optional = false, t = null } 
       const comp = document.querySelector('.composer');
       try {
         if (window.UI) window.UI.theme = 'dark';
+        window.saveUI?.({ userAction: true, immediate: true, changedKeys: ['theme'] });
         window.applyTheme?.();
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         inp?.focus();
@@ -2017,6 +2065,7 @@ export async function runDualDeviceBrowserChecks({ optional = false, t = null } 
       } finally {
         inp?.blur?.();
         if (window.UI) window.UI.theme = origTheme;
+        window.saveUI?.({ userAction: true, immediate: true, changedKeys: ['theme'] });
         window.applyTheme?.();
       }
     `);

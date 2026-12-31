@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { createLanKvmService, generateLanKvmKey, maskSecretKey, normalizeLanKvmConfig, prioritizeLocalIpv4Addresses } from '../../lib/apps/lan-kvm/lan-kvm.mjs';
 import { createLanKvmExtension } from '../../lib/extensions/lan-kvm-ext.mjs';
 import { cleanWindowsOcrText, createScreenshotService, detectScreenshotTranslateTarget, normalizeScreenshotConfig, normalizeScreenshotHotkey, reflowOcrTextForTranslation } from '../../lib/apps/screenshot/screenshot.mjs';
@@ -29,6 +30,44 @@ import { createAppContext } from '../../lib/app-context.mjs';
 import { createExtensionRegistry } from '../../lib/extension-registry.mjs';
 import http from 'node:http';
 import { ROOT_DIR } from './helpers.mjs';
+
+// Generate a valid solid-white RGB PNG of arbitrary dimensions (Apple Vision requires >2px per side).
+function makeSolidWhitePng(width, height) {
+  const crcTable = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    crcTable[n] = c >>> 0;
+  }
+  const crc32 = (buf) => {
+    let c = 0xffffffff;
+    for (let i = 0; i < buf.length; i += 1) c = crcTable[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const typeBuf = Buffer.from(type, 'ascii');
+    const lenBuf = Buffer.alloc(4);
+    lenBuf.writeUInt32BE(data.length, 0);
+    const crcBuf = Buffer.alloc(4);
+    crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+    return Buffer.concat([lenBuf, typeBuf, data, crcBuf]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // 8-bit depth
+  ihdr[9] = 2; // RGB
+  const rowBytes = 1 + width * 3;
+  const raw = Buffer.alloc(rowBytes * height, 0xff);
+  for (let y = 0; y < height; y += 1) raw[y * rowBytes] = 0;
+  const idat = zlib.deflateSync(raw);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', idat),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
 
 function renderOcrTextPng(outPath, lines) {
   const safePath = String(outPath).replaceAll("'", "''");
@@ -690,9 +729,13 @@ export async function runLanKvmExtensionChecks() {
       assert.equal(shotSelf.mosaicRendered, true, 'macOS offscreen annotation & mosaic render self-test passed');
 
       const ocrProbeFile = path.join(tmpDir, 'ocr-probe-mac.png');
-      fs.writeFileSync(ocrProbeFile, tinyPng);
+      fs.writeFileSync(ocrProbeFile, makeSolidWhitePng(64, 32));
       const ocrProbe = await shotSvc.ocrAndTranslateFile(ocrProbeFile, { translate: false });
       assert.equal(ocrProbe.ok, true, `native Swift Apple Vision OCR helper compiles and runs cleanly (${ocrProbe.error})`);
+      const tinyMacFile = path.join(tmpDir, 'ocr-probe-mac-1x1.png');
+      fs.writeFileSync(tinyMacFile, tinyPng);
+      const tinyMacProbe = await shotSvc.ocrAndTranslateFile(tinyMacFile, { translate: false });
+      assert.equal(tinyMacProbe.ok, true, `macOS Apple Vision gracefully handles <=2px images (${tinyMacProbe.error})`);
     } else {
       console.log(`[smoke] Screenshot native engine & OCR checks skipped (platform=${process.platform}, compilerReady=${shotSt0.compilerReady})`);
     }

@@ -54,6 +54,10 @@ func recognizeText(filePath: String, preferLang: String) throws -> String {
           let cgImage = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
         throw NSError(domain: "KimOsOcr", code: 3, userInfo: [NSLocalizedDescriptionKey: "无法解码图片文件"])
     }
+    // Apple Vision VNRecognizeTextRequest rejects images with any dimension <= 2px.
+    if cgImage.width <= 2 || cgImage.height <= 2 {
+        return ""
+    }
 
     var recognizedLines: [(y: CGFloat, x: CGFloat, text: String)] = []
     var reqError: Error?

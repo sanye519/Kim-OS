@@ -46,3 +46,5 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm --prefix web ci --no-audit --no-fund
       - run: npm run check:browser-dual
+        env:
+          AGY_BROWSER_NO_SANDBOX: '1'
